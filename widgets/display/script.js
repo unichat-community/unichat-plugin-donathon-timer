@@ -90,6 +90,7 @@ function buildLabelWithValue(labelText, valueText) {
 }
 
 function updateDisplay() {
+    const multiplier = isDoubleMode ? 2 : 1;
     const displayContainer = document.createElement("div");
     displayContainer.classList.add("display");
 
@@ -101,11 +102,11 @@ function updateDisplay() {
     displayContainer.appendChild(buildLabelWithValue("Donate Points To Add", donatePointsToAdd));
     displayContainer.appendChild(document.createElement("hr"));
     displayContainer.appendChild(buildLabelWithValue("Sponsorship Minutes Threshold", sponsorshipMinutesThreshold));
-    displayContainer.appendChild(buildLabelWithValue("Sponsorship Minutes To Add", sponsorshipMinutesToAdd));
+    displayContainer.appendChild(buildLabelWithValue("Sponsorship Minutes To Add", sponsorshipMinutesToAdd * multiplier));
     displayContainer.appendChild(buildLabelWithValue("Twitch Bits Minutes Threshold", twitchBitsMinutesThreshold));
-    displayContainer.appendChild(buildLabelWithValue("Twitch Bits Minutes To Add", twitchBitsMinutesToAdd));
+    displayContainer.appendChild(buildLabelWithValue("Twitch Bits Minutes To Add", twitchBitsMinutesToAdd * multiplier));
     displayContainer.appendChild(buildLabelWithValue("Donate Minutes Threshold", donateMinutesThreshold));
-    displayContainer.appendChild(buildLabelWithValue("Donate Minutes To Add", donateMinutesToAdd));
+    displayContainer.appendChild(buildLabelWithValue("Donate Minutes To Add", donateMinutesToAdd * multiplier));
     displayContainer.appendChild(document.createElement("hr"));
     displayContainer.appendChild(buildLabelWithValue("Timer Status", timerStatus));
     displayContainer.appendChild(buildLabelWithValue("Total Points", totalPoints));
