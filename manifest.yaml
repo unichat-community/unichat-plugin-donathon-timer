@@ -1,6 +1,6 @@
 name: plugin-donathon-timer
 description: An plugin that implement countdown timer features for UniChat.
-version: 2.0.0
+version: 2.0.1
 author: Voguh
 license: EPL-2.0
 homepage: https://github.com/unichat-community/unichat-plugin-donathon-timer
