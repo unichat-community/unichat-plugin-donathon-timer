@@ -81,6 +81,15 @@ local function on_event(event)
     local points = 0;
     local minutes_factor = is_double_mode and 2 or 1;
 
+    if UniChatAPI:get_userstore_item(STATUS_KEY) == RUNNING_STATUS then
+        local started_at = math.tointeger(UniChatAPI:get_userstore_item(STARTED_AT_KEY));
+        if started_at ~= nil and time:now() >= started_at + total_seconds * 1000 then
+            UniChatAPI:set_userstore_item(STATUS_KEY, STOPPED_STATUS);
+        end
+    end
+
+    local is_active = UniChatAPI:get_userstore_item(STATUS_KEY) ~= STOPPED_STATUS;
+
     if event.type == "unichat:userstore_update" then
         ---@type UniChatUserstoreUpdateEventPayload
         local data = event.data;
@@ -95,24 +104,29 @@ local function on_event(event)
         if param ~= nil and value ~= nil and value >= param.min then
             values[key] = value;
         end
-    elseif event.type == "unichat:donate" then
+    elseif event.type == "unichat:donate" and is_active then
         ---@type UniChatDonateEventPayload
+        local data = event.data;
+
+        if data.platform == "youtube" then
+            points = math.floor(data.value / values.donate_points_threshold) * values.donate_points_to_add;
+            seconds = math.floor(data.value / values.donate_minutes_threshold) * values.donate_minutes_to_add * minutes_factor * 60;
+        end
+    elseif event.type == "unichat:cheer" and is_active then
+        ---@type UniChatCheerEventPayload
         local data = event.data;
 
         if data.platform == "twitch" then
             points = math.floor(data.value / values.twitch_bits_points_threshold) * values.twitch_bits_points_to_add;
             seconds = math.floor(data.value / values.twitch_bits_minutes_threshold) * values.twitch_bits_minutes_to_add * minutes_factor * 60;
-        elseif data.platform == "youtube" then
-            points = math.floor(data.value / values.donate_points_threshold) * values.donate_points_to_add;
-            seconds = math.floor(data.value / values.donate_minutes_threshold) * values.donate_minutes_to_add * minutes_factor * 60;
         end
-    elseif event.type == "unichat:sponsor" then
+    elseif event.type == "unichat:sponsor" and is_active then
         ---@type UniChatSponsorEventPayload
         local data = event.data;
 
         points = math.floor(1 / values.sponsorship_points_threshold) * values.sponsorship_points_to_add;
         seconds = math.floor(1 / values.sponsorship_minutes_threshold) * values.sponsorship_minutes_to_add * minutes_factor * 60;
-    elseif event.type == "unichat:sponsor_gift" then
+    elseif event.type == "unichat:sponsor_gift" and is_active then
         ---@type UniChatSponsorGiftEventPayload
         local data = event.data;
 

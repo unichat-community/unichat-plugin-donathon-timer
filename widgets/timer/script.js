@@ -167,6 +167,13 @@ window.addEventListener("unichat:event", function ({ detail: event }) {
         } else {
             NOTIFICATION_QUEUE.push(enrichMessage(GENERIC_DONATE_MESSAGE, data));
         }
+    } else if (event.type === "unichat:cheer") {
+        /** @type {import("../unichat").UniChatEventCheer['data']} */
+        const data = event.data;
+
+        if (data.platform === "twitch") {
+            NOTIFICATION_QUEUE.push(enrichMessage(TWITCH_DONATE_MESSAGE, data));
+        }
     } else if (event.type === "unichat:sponsor") {
         /** @type {import("../unichat").UniChatEventSponsor['data']} */
         const data = event.data;
@@ -214,8 +221,6 @@ window.addEventListener("unichat:userstore_update", function ({ detail: { key, v
                 processTimerTick();
             }
         } else if (value === STOPPED_STATUS) {
-            totalPoints = 0;
-            totalSeconds = 0;
             startedAt = null;
             pausedAt = null;
             if (timerInterval != null) {

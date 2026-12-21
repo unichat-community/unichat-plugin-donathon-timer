@@ -91,6 +91,10 @@ local function donate(platform, value)
     emit("donate", { platform = platform, value = value });
 end
 
+local function cheer(platform, value)
+    emit("cheer", { platform = platform, value = value });
+end
+
 local function update(key, value)
     emit("userstore_update", { key = key, value = value });
 end
@@ -125,52 +129,68 @@ describe("main.lua", function()
         end);
 
         it("restores totals", function()
-            load_plugin({ points = "5", seconds = "100" });
+            load_plugin({ status = "RUNNING", points = "5", seconds = "100" });
             emit("sponsor", {});
             assert.are.equal("6", get("points"));
             assert.are.equal("400", get("seconds"));
         end);
 
         it("treats invalid stored totals as zero", function()
-            load_plugin({ points = "abc", seconds = "abc" });
+            load_plugin({ status = "RUNNING", points = "abc", seconds = "abc" });
             emit("sponsor", {});
             assert.are.equal("1", get("points"));
             assert.are.equal("300", get("seconds"));
         end);
 
         it("restores stored parameters", function()
-            load_plugin({ donate_points_threshold = "10" });
+            load_plugin({ status = "RUNNING", donate_points_threshold = "10" });
             donate("youtube", 20);
             assert.are.equal("2", get("points"));
-            load_plugin({ donate_points_threshold = "1" });
+            load_plugin({ status = "RUNNING", donate_points_threshold = "1" });
             donate("youtube", 20);
             assert.are.equal("20", get("points"));
         end);
 
         it("ignores stored parameters below the minimum", function()
-            load_plugin({ donate_points_threshold = "0" });
+            load_plugin({ status = "RUNNING", donate_points_threshold = "0" });
             donate("youtube", 14);
             assert.are.equal("2", get("points"));
         end);
 
         it("restores double mode", function()
-            load_plugin({ is_double_mode = "true" });
+            load_plugin({ status = "RUNNING", is_double_mode = "true" });
             emit("sponsor", {});
             assert.are.equal("600", get("seconds"));
         end);
 
         it("does not enable double mode for other stored values", function()
-            load_plugin({ is_double_mode = "false" });
+            load_plugin({ status = "RUNNING", is_double_mode = "false" });
             emit("sponsor", {});
             assert.are.equal("300", get("seconds"));
         end);
     end);
 
     describe("events", function()
-        it("adds points and seconds for twitch donate", function()
-            donate("twitch", 250);
+        before_each(function()
+            load_plugin({ status = "RUNNING" });
+        end);
+
+        it("adds points and seconds for twitch cheer", function()
+            cheer("twitch", 250);
             assert.are.equal("2", get("points"));
             assert.are.equal("840", get("seconds"));
+        end);
+
+        it("ignores twitch donate", function()
+            donate("twitch", 250);
+            assert.is_nil(get("points"));
+            assert.is_nil(get("seconds"));
+        end);
+
+        it("ignores cheer from other platforms", function()
+            cheer("youtube", 250);
+            assert.is_nil(get("points"));
+            assert.is_nil(get("seconds"));
         end);
 
         it("adds points and seconds for youtube donate", function()
@@ -179,8 +199,8 @@ describe("main.lua", function()
             assert.are.equal("900", get("seconds"));
         end);
 
-        it("ignores donate below the threshold", function()
-            donate("twitch", 50);
+        it("ignores cheer below the threshold", function()
+            cheer("twitch", 50);
             assert.is_nil(get("points"));
             assert.is_nil(get("seconds"));
         end);
@@ -212,7 +232,7 @@ describe("main.lua", function()
 
         it("doubles seconds but not points in double mode", function()
             broadcaster("!donathon double");
-            donate("twitch", 250);
+            cheer("twitch", 250);
             assert.are.equal("2", get("points"));
             assert.are.equal("1680", get("seconds"));
             donate("youtube", 15);
@@ -230,6 +250,47 @@ describe("main.lua", function()
             emit("raid", { viewerCount = 10 });
             assert.is_nil(get("points"));
             assert.is_nil(get("seconds"));
+        end);
+
+        it("ignores donations while stopped", function()
+            load_plugin();
+            donate("youtube", 15);
+            cheer("twitch", 250);
+            emit("sponsor", {});
+            emit("sponsor_gift", { count = 3 });
+            assert.is_nil(get("points"));
+            assert.is_nil(get("seconds"));
+        end);
+    end);
+
+    describe("expiration", function()
+        before_each(function()
+            load_plugin({ status = "RUNNING", started_at = tostring(START), seconds = "100" });
+        end);
+
+        it("stops and ignores an event after the end", function()
+            clock.now = START + 100000;
+            emit("sponsor", {});
+            assert.are.equal("STOPPED", get("status"));
+            assert.is_nil(get("points"));
+            assert.are.equal("100", get("seconds"));
+        end);
+
+        it("adds an event before the end", function()
+            clock.now = START + 99999;
+            emit("sponsor", {});
+            assert.are.equal("RUNNING", get("status"));
+            assert.are.equal("1", get("points"));
+            assert.are.equal("400", get("seconds"));
+        end);
+
+        it("allows begin after the end", function()
+            clock.now = START + 100000;
+            broadcaster("!donathon begin");
+            assert.are.equal("RUNNING", get("status"));
+            assert.are.equal("10800", get("seconds"));
+            assert.are.equal(tostring(START + 100000), get("started_at"));
+            assert.are.equal("Donathon timer started with 3 hours!", last_notice());
         end);
     end);
 
@@ -343,9 +404,10 @@ describe("main.lua", function()
             end);
 
             it("restarts totals from zero", function()
-                emit("sponsor", {});
+                moderator("!donathon addpoints 1");
+                moderator("!donathon addseconds 30");
                 assert.are.equal("1", get("points"));
-                assert.are.equal("300", get("seconds"));
+                assert.are.equal("30", get("seconds"));
             end);
 
             it("is not available to moderators", function()
@@ -420,6 +482,10 @@ describe("main.lua", function()
         end);
 
         describe("set", function()
+            before_each(function()
+                load_plugin({ status = "RUNNING" });
+            end);
+
             it("sets a parameter by alias", function()
                 moderator("!donathon set dpt 10");
                 assert.are.equal("10", get("donate_points_threshold"));
@@ -432,7 +498,7 @@ describe("main.lua", function()
                 moderator("!donathon set twitch_bits_minutes_to_add 10");
                 assert.are.equal("10", get("twitch_bits_minutes_to_add"));
                 assert.are.equal("Twitch bits minutes to add set to 10.", last_notice());
-                donate("twitch", 100);
+                cheer("twitch", 100);
                 assert.are.equal("600", get("seconds"));
             end);
 
@@ -477,6 +543,10 @@ describe("main.lua", function()
 
     describe("userstore_update", function()
         local KEY = PREFIX .. "donate_points_threshold";
+
+        before_each(function()
+            load_plugin({ status = "RUNNING" });
+        end);
 
         it("applies a valid prefixed key", function()
             update(KEY, "1");
