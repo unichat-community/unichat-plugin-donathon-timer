@@ -23,7 +23,7 @@ O modo dobro dobra os minutos adicionados por eventos. Pontos e adições manuai
 
 O tempo pausado não é contado: `resume` continua a contagem de onde parou.
 
-Bits, doações e membros só contam com o timer em andamento ou pausado. Quando o tempo acaba, o timer para: eles deixam de contar e `!donathon begin` inicia um novo donathon sem `reset`. `addminutes`, `addseconds` e `addpoints` continuam funcionando com o timer parado.
+Bits, doações e membros só contam com o timer em andamento ou pausado. Quando o tempo acaba, o timer para: eles deixam de contar e `!donathon begin` inicia um novo donathon sem `reset`. Depois que o tempo acaba, `addminutes` e `addseconds` reiniciam o timer com o tempo adicionado como tempo restante; `addpoints` adiciona pontos sem reiniciar o timer. Antes do `begin` ou depois do `reset`, `addminutes` e `addseconds` não iniciam o timer.
 
 ## Comandos
 

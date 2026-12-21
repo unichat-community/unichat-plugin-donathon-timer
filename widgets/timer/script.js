@@ -221,8 +221,6 @@ window.addEventListener("unichat:userstore_update", function ({ detail: { key, v
                 processTimerTick();
             }
         } else if (value === STOPPED_STATUS) {
-            startedAt = null;
-            pausedAt = null;
             if (timerInterval != null) {
                 clearInterval(timerInterval);
                 timerInterval = null;

@@ -79,6 +79,7 @@ local SETTING_PREFIX = __PLUGIN_NAME .. ":";
 local function on_event(event)
     local seconds = 0;
     local points = 0;
+    local is_manual_add = false;
     local minutes_factor = is_double_mode and 2 or 1;
 
     if UniChatAPI:get_userstore_item(STATUS_KEY) == RUNNING_STATUS then
@@ -239,6 +240,7 @@ local function on_event(event)
                     end
 
                     seconds = additional_seconds;
+                    is_manual_add = true;
                 elseif cmd == "addminutes" then
                     local additional_minutes = math.tointeger(args[3]);
                     if additional_minutes == nil or additional_minutes <= 0 then
@@ -247,6 +249,7 @@ local function on_event(event)
                     end
 
                     seconds = additional_minutes * 60;
+                    is_manual_add = true;
                 else
                     UniChatAPI:notify("Unknown donathon command.");
                     return;
@@ -262,8 +265,17 @@ local function on_event(event)
     end
 
     if seconds > 0 then
+        local started_at = math.tointeger(UniChatAPI:get_userstore_item(STARTED_AT_KEY));
+        local is_restart = is_manual_add and started_at ~= nil and UniChatAPI:get_userstore_item(STATUS_KEY) == STOPPED_STATUS;
+        if is_restart then
+            total_seconds = math.floor((time:now() - started_at) / 1000);
+        end
+
         total_seconds = total_seconds + seconds;
         UniChatAPI:set_userstore_item(SECONDS_KEY, tostring(total_seconds));
+        if is_restart then
+            UniChatAPI:set_userstore_item(STATUS_KEY, RUNNING_STATUS);
+        end
         logger:info("Added {} seconds to donathon timer. Total seconds: {}", seconds, total_seconds);
     end
 end

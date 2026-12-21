@@ -23,7 +23,7 @@ Double mode doubles the minutes added by events. Points and manual additions are
 
 Paused time is not counted: `resume` continues the countdown from where it stopped.
 
-Bits, donations and memberships count only while the timer is running or paused. When the time runs out, the timer stops: they no longer count and `!donathon begin` starts a new donathon without `reset`. `addminutes`, `addseconds` and `addpoints` still work with the timer stopped.
+Bits, donations and memberships count only while the timer is running or paused. When the time runs out, the timer stops: they no longer count and `!donathon begin` starts a new donathon without `reset`. After the time runs out, `addminutes` and `addseconds` restart the timer with the added time remaining; `addpoints` adds points without restarting it. Before `begin` or after `reset`, `addminutes` and `addseconds` do not start the timer.
 
 ## Commands
 

@@ -292,6 +292,54 @@ describe("main.lua", function()
             assert.are.equal(tostring(START + 100000), get("started_at"));
             assert.are.equal("Donathon timer started with 3 hours!", last_notice());
         end);
+
+        it("restarts with addminutes after the end", function()
+            clock.now = START + 150000;
+            moderator("!donathon addminutes 2");
+            assert.are.equal("RUNNING", get("status"));
+            assert.are.equal("270", get("seconds"));
+            assert.are.equal(tostring(START), get("started_at"));
+            clock.now = START + 269999;
+            emit("sponsor", {});
+            assert.are.equal("1", get("points"));
+            assert.are.equal("570", get("seconds"));
+        end);
+
+        it("restarts with addseconds after the end", function()
+            clock.now = START + 150000;
+            moderator("!donathon addseconds 30");
+            assert.are.equal("RUNNING", get("status"));
+            assert.are.equal("180", get("seconds"));
+            assert.are.equal(tostring(START), get("started_at"));
+            clock.now = START + 180000;
+            emit("sponsor", {});
+            assert.are.equal("STOPPED", get("status"));
+            assert.is_nil(get("points"));
+        end);
+
+        it("does not restart with addpoints after the end", function()
+            clock.now = START + 150000;
+            moderator("!donathon addpoints 5");
+            assert.are.equal("STOPPED", get("status"));
+            assert.are.equal("5", get("points"));
+            assert.are.equal("100", get("seconds"));
+        end);
+
+        it("does not restart with addminutes when stopped without started_at", function()
+            load_plugin();
+            moderator("!donathon addminutes 2");
+            assert.are.equal("STOPPED", get("status"));
+            assert.are.equal("120", get("seconds"));
+            assert.is_nil(get("started_at"));
+        end);
+
+        it("does not restart with addseconds after reset", function()
+            broadcaster("!donathon reset");
+            moderator("!donathon addseconds 30");
+            assert.are.equal("STOPPED", get("status"));
+            assert.are.equal("30", get("seconds"));
+            assert.is_nil(get("started_at"));
+        end);
     end);
 
     describe("commands", function()
