@@ -15,20 +15,23 @@ jobs:
       contents: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.0.1
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
 
       - name: Install yq
         run: |
           if [ "$(uname -m)" = "x86_64" ]; then
             ARCH="amd64"
+            YQ_SHA256="c7a1278e6bbc4924f41b56db838086c39d13ee25dcb22089e7fbf16ac901f0d4"
           elif [ "$(uname -m)" = "aarch64" ]; then
             ARCH="arm64"
+            YQ_SHA256="cf0a663d8e4e00bb61507c5237b95b45a6aaa1fbedac77f4dc8abdadd5e2b745"
           else
             echo "Unsupported architecture."
             exit 1
           fi
           mkdir -p "$HOME/.local/bin"
           wget "https://github.com/mikefarah/yq/releases/download/${{ env.YQ_VERSION }}/yq_linux_${ARCH}" -O "$HOME/.local/bin/yq"
+          echo "${YQ_SHA256}  $HOME/.local/bin/yq" | sha256sum -c -
           chmod +x "$HOME/.local/bin/yq"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -49,6 +52,7 @@ jobs:
           mkdir -p "dist/${PLUGIN_NAME}"
           cp -r assets "dist/${PLUGIN_NAME}/" || echo "No assets directory to copy."
           cp -r data "dist/${PLUGIN_NAME}/"
+          cp -r settings "dist/${PLUGIN_NAME}/" || echo "No settings directory to copy."
           cp -r widgets "dist/${PLUGIN_NAME}/" || echo "No widgets directory to copy."
           cp icon.png "dist/${PLUGIN_NAME}/" || echo "No icon.png file to copy."
           cp LICENSE "dist/${PLUGIN_NAME}/" || echo "No LICENSE file to copy."
