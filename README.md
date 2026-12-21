@@ -13,15 +13,17 @@ Requires UniChat >= 1.5.0-rc.5.
 
 Each event amount is divided by the threshold, rounded down, and multiplied by the "to add" value:
 
-- Twitch bits: number of bits.
-- YouTube donations: donation value.
-- Memberships: 1 per membership; for gifts, the number of gifted memberships.
+- Twitch bits (Twitch Bits settings): number of bits.
+- YouTube donations (Donate settings): donation value.
+- Memberships (Sponsorship settings): 1 per membership; for gifts, the number of gifted memberships.
 
 With the defaults, 250 bits add 2 points and 14 minutes.
 
 Double mode doubles the minutes added by events. Points and manual additions are not doubled.
 
 Paused time is not counted: `resume` continues the countdown from where it stopped.
+
+Bits, donations and memberships count only while the timer is running or paused. When the time runs out, the timer stops: they no longer count and `!donathon begin` starts a new donathon without `reset`. `addminutes`, `addseconds` and `addpoints` still work with the timer stopped.
 
 ## Commands
 
